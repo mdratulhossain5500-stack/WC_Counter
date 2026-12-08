@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WC Counter — Word & Character Counter</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pop-in': 'popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'shake': 'shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both',
+                        'fade-slide': 'fadeSlide 0.3s ease-out forwards',
+                    },
+                    keyframes: {
+                        popIn: {
+                            '0%': { transform: 'scale(0.85)', opacity: '0.5' },
+                            '60%': { transform: 'scale(1.06)', opacity: '1' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-3px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(3px, 0, 0)' },
+                        },
+                        fadeSlide: {
+                            '0%': { opacity: '0', transform: 'translateY(-6px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900 flex flex-col justify-between">
+
+    <!-- Top Subtle Accent Bar -->
+    <div class="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex-grow">
+        
+        <!-- Header Section -->
+        <header class="text-center sm:text-left mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div>
+                <div class="inline-flex items-center gap-2.5 mb-2">
+                    <div class="p-2.5 bg-indigo-600 text-white rounded-xl shadow-md shadow-indigo-200">
+                        <i data-lucide="file-text" class="w-6 h-6"></i>
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                        WC Counter
+                    </h1>
+                </div>
+                <p class="text-slate-500 text-sm sm:text-base max-w-xl">
+                    Paste or type your text below and click <span class="font-semibold text-slate-700">Count</span> to measure words and characters instantly.
+                </p>
+            </div>
+
+            <!-- Strict Word Cap Pill -->
+            <div class="inline-flex items-center self-center sm:self-end gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-200/70 border border-slate-300/60 text-xs font-semibold text-slate-700">
+                <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span>Max Limit: 5,000 Words</span>
+            </div>
+        </header>
+
+        <!-- Limit Warning Banner (Hidden by default) -->
+        <div id="limitWarning" role="alert" class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-300/80 p-4 shadow-sm transition-all">
+            <div class="flex items-start gap-3">
+                <div class="p-1.5 bg-amber-100 text-amber-700 rounded-lg shrink-0 mt-0.5">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="text-sm font-bold text-amber-900">5,000-Word Limit Reached</h3>
+                    <p class="text-xs sm:text-sm text-amber-800 mt-0.5 leading-relaxed">
+                        Your input exceeded the strict maximum limit of <strong>5,000 words</strong>. Extra words have been automatically trimmed to keep your text within the allowed limit.
+                    </p>
+                </div>
+                <button id="dismissWarningBtn" type="button" aria-label="Dismiss warning" class="text-amber-600 hover:text-amber-900 p-1 rounded-lg hover:bg-amber-100/80 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Card -->
+        <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-200/80 overflow-hidden">
+            
+            <!-- Textarea Wrapper -->
+            <div class="p-4 sm:p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="textInput" class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Document Input
+                    </label>
+                    <span class="text-xs text-slate-400">No character limit</span>
+                </div>
+                
+                <textarea 
+                    id="textInput" 
+                    rows="10" 
+                    placeholder="Start typing or paste your text here..."
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-4 text-slate-800 placeholder-slate-400 text-base leading-relaxed focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition-all duration-200 resize-y min-h-[220px]"
+                ></textarea>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="bg-slate-50/90 border-t border-b border-slate-200/80 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                
+                <!-- Primary Action: Single Count Button -->
+                <button 
+                    id="countBtn" 
+                    type="button"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-600/20 hover:shadow-lg hover:shadow-indigo-600/30 transition-all duration-150 cursor-pointer"
+                >
+                    <i data-lucide="calculator" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    <span>Count</span>
+                </button>
+
+                <!-- Secondary Actions: Copy & Clear/Reset -->
+                <div class="w-full sm:w-auto flex items-center gap-2.5">
+                    
+                    <!-- Copy Button with Badge Feedback -->
+                    <div class="relative flex-1 sm:flex-initial">
+                        <button 
+                            id="copyBtn" 
+                            type="button"
+                            class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-700 font-medium text-sm border border-slate-300/90 shadow-sm transition-all duration-150 cursor-pointer"
+                        >
+                            <i data-lucide="copy" class="w-4 h-4 text-slate-500"></i>
+                            <span>Copy</span>
+                        </button>
+                        
+                        <!-- Animated Toast Badge -->
+                        <div id="copyToast" role="status" aria-live="polite" class="pointer-events-none opacity-0 translate-y-1 scale-95 transition-all duration-200 absolute -top-11 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-lg whitespace-nowrap flex items-center gap-1.5 z-10">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span id="copyToastText">Copied!</span>
+                            <!-- Tooltip Arrow -->
+                            <div class="w-2 h-2 bg-slate-900 rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Clear / Reset Button -->
+                    <button 
+                        id="resetBtn" 
+                        type="button"
+                        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 active:scale-[0.98] text-slate-600 font-medium text-sm border border-slate-300/90 shadow-sm transition-all duration-150 cursor-pointer"
+                    >
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Clear/Reset</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Display Area -->
+            <div class="p-4 sm:p-6 bg-white">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    
+                    <!-- Word Count Card -->
+                    <div class="rounded-xl border border-slate-200/90 bg-gradient-to-br from-indigo-50/60 via-white to-slate-50 p-5 flex items-center justify-between transition-all hover:border-indigo-200">
+                        <div>
+                            <span class="block text-xs font-bold uppercase tracking-wider text-indigo-600/80 mb-1">
+                                Total Words
+                            </span>
+                            <div id="wordCountDisplay" class="text-3xl sm:text-4xl font-extrabold font-mono text-slate-900 tracking-tight">
+                                0
+                            </div>
+                            <span class="text-xs text-slate-400 mt-1 block">
+                                Out of 5,000 max words
+                            </span>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-100/80 text-indigo-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="align-left" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                    <!-- Character Count Card -->
+                    <div class="rounded-xl border border-slate-200/90 bg-gradient-to-br from-purple-50/60 via-white to-slate-50 p-5 flex items-center justify-between transition-all hover:border-purple-200">
+                        <div>
+                            <span class="block text-xs font-bold uppercase tracking-wider text-purple-600/80 mb-1">
+                                Total Characters
+                            </span>
+                            <div id="charCountDisplay" class="text-3xl sm:text-4xl font-extrabold font-mono text-slate-900 tracking-tight">
+                                0
+                            </div>
+                            <span class="text-xs text-slate-400 mt-1 block">
+                                Including spaces & punctuation
+                            </span>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-100/80 text-purple-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="type" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        WC Counter &bull; Fast, clean text metrics with a strict 5,000-word cap.
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize Lucide icons
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+            // Constants
+            const MAX_WORDS = 5000;
+
+            // DOM Elements
+            const textInput = document.getElementById('textInput');
+            const countBtn = document.getElementById('countBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const wordCountDisplay = document.getElementById('wordCountDisplay');
+            const charCountDisplay = document.getElementById('charCountDisplay');
+            const limitWarning = document.getElementById('limitWarning');
+            const dismissWarningBtn = document.getElementById('dismissWarningBtn');
+            const copyToast = document.getElementById('copyToast');
+            const copyToastText = document.getElementById('copyToastText');
+
+            let toastTimeout = null;
+
+            /**
+             * Extracts words from text using non-whitespace sequences.
+             * @param {string} text 
+             * @returns {string[]} Array of word strings
+             */
+            function getWords(text) {
+                const trimmed = text.trim();
+                if (!trimmed) return [];
+                return trimmed.split(/\s+/);
+            }
+
+            /**
+             * Displays the 5,000-word limit warning banner with a gentle shake/fade animation.
+             */
+            function showLimitWarning() {
+                const isAlreadyVisible = !limitWarning.classList.contains('hidden');
+                limitWarning.classList.remove('hidden');
+
+                // Restart animation for clear visual feedback
+                limitWarning.classList.remove('animate-shake', 'animate-fade-slide');
+                void limitWarning.offsetWidth; // Force reflow
+                limitWarning.classList.add(isAlreadyVisible ? 'animate-shake' : 'animate-fade-slide');
+            }
+
+            /**
+             * Hides the 5,000-word limit warning banner.
+             */
+            function hideLimitWarning() {
+                limitWarning.classList.add('hidden');
+                limitWarning.classList.remove('animate-shake', 'animate-fade-slide');
+            }
+
+            /**
+             * Enforces the strict 5,000-word limit on the textarea.
+             * Preserves exact whitespace and newlines up to the 5,000th word.
+             */
+            function enforceWordLimit() {
+                const text = textInput.value;
+                // Match every word (non-whitespace token) along with its index
+                const wordRegex = /\S+/g;
+                let match;
+                let count = 0;
+                let cutoffIndex = -1;
+
+                while ((match = wordRegex.exec(text)) !== null) {
+                    count++;
+                    if (count === MAX_WORDS) {
+                        // Record end position of the 5,000th word
+                        cutoffIndex = match.index + match[0].length;
+                    } else if (count > MAX_WORDS) {
+                        // Trim anything beyond the 5,000th word (or trailing whitespace if 5000 words are reached)
+                        const cursorPos = textInput.selectionStart;
+                        textInput.value = text.slice(0, cutoffIndex);
+                        // Restore cursor position safely
+                        const safeCursor = Math.min(cursorPos, cutoffIndex);
+                        textInput.setSelectionRange(safeCursor, safeCursor);
+                        showLimitWarning();
+                        return;
+                    }
+                }
+
+                // Also prevent adding trailing spaces after the 5,000th word if user keeps pressing space/enter
+                if (count === MAX_WORDS && cutoffIndex !== -1 && text.length > cutoffIndex) {
+                    const cursorPos = textInput.selectionStart;
+                    textInput.value = text.slice(0, cutoffIndex);
+                    const safeCursor = Math.min(cursorPos, cutoffIndex);
+                    textInput.setSelectionRange(safeCursor, safeCursor);
+                    showLimitWarning();
+                }
+            }
+
+            /**
+             * Triggers a smooth pop-in animation on an element when its number updates.
+             * @param {HTMLElement} element 
+             */
+            function triggerPopAnimation(element) {
+                element.classList.remove('animate-pop-in');
+                void element.offsetWidth; // Force reflow
+                element.classList.add('animate-pop-in');
+            }
+
+            /**
+             * Counts both words and characters together when the user clicks "Count".
+             */
+            function handleCount() {
+                // Ensure text adheres strictly to the 5,000-word cap before counting
+                enforceWordLimit();
+
+                const currentText = textInput.value;
+                const words = getWords(currentText);
+                const wordCount = words.length;
+                const charCount = currentText.length;
+
+                // Format numbers with commas (e.g., 1,250)
+                wordCountDisplay.textContent = wordCount.toLocaleString();
+                charCountDisplay.textContent = charCount.toLocaleString();
+
+                // Animate the updated numbers
+                triggerPopAnimation(wordCountDisplay);
+                triggerPopAnimation(charCountDisplay);
+            }
+
+            /**
+             * Clears the textarea, resets counters to 0, and hides any warning banners.
+             */
+            function handleReset() {
+                textInput.value = '';
+                wordCountDisplay.textContent = '0';
+                charCountDisplay.textContent = '0';
+                hideLimitWarning();
+
+                triggerPopAnimation(wordCountDisplay);
+                triggerPopAnimation(charCountDisplay);
+                textInput.focus();
+            }
+
+            /**
+             * Shows the floating toast badge above the Copy button.
+             * @param {string} message 
+             */
+            function showCopyToast(message) {
+                copyToastText.textContent = message;
+                copyToast.classList.remove('opacity-0', 'translate-y-1', 'scale-95');
+                copyToast.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+
+                if (toastTimeout) clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    copyToast.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+                    copyToast.classList.add('opacity-0', 'translate-y-1', 'scale-95');
+                }, 2000);
+            }
+
+            /**
+             * Copies the textarea content (or count summary if textarea is empty) to clipboard.
+             */
+            function handleCopy() {
+                const textToCopy = textInput.value.trim().length > 0
+                    ? textInput.value
+                    : `Words: ${wordCountDisplay.textContent} | Characters: ${charCountDisplay.textContent}`;
+
+                // Reliable fallback copy mechanism compatible with sandboxed iFrames
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = textToCopy;
+                tempTextarea.style.position = 'fixed';
+                tempTextarea.style.left = '-9999px';
+                tempTextarea.style.top = '0';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.focus();
+                tempTextarea.select();
+
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        showCopyToast(textInput.value.trim().length > 0 ? 'Copied!' : 'Results Copied!');
+                    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(textToCopy).then(() => {
+                            showCopyToast('Copied!');
+                        });
+                    }
+                } catch (err) {
+                    console.error('Copy failed:', err);
+                } finally {
+                    document.body.removeChild(tempTextarea);
+                }
+            }
+
+            // Event Listeners
+            textInput.addEventListener('input', enforceWordLimit);
+            countBtn.addEventListener('click', handleCount);
+            resetBtn.addEventListener('click', handleReset);
+            copyBtn.addEventListener('click', handleCopy);
+            dismissWarningBtn.addEventListener('click', hideLimitWarning);
+        });
+    </script>
+</body>
+</html>
